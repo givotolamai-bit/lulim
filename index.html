@@ -17,6 +17,10 @@ textarea{min-height:80px}
 .task{border-inline-start:5px solid #e0a000}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;background:var(--g2);color:var(--g)}.pill.no{background:#fde8e6;color:var(--r)}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yn button{padding:12px;border:2px solid var(--b);background:#fff;border-radius:10px;font:inherit}.yn .on{border-color:var(--g);background:var(--g2);font-weight:700}.yn .bad.on{border-color:var(--r);background:#fde8e6}
 .he{font-size:13px;color:#667;font-weight:400}
+.wide main{max-width:900px}.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--b);text-align:start;white-space:nowrap}.tbl th{font-size:13px;color:#667;font-weight:600;position:sticky;top:0;background:#fff}.sc{overflow-x:auto}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:4px}.chips button{flex:none;padding:8px 12px;border:1px solid var(--b);background:#fff;border-radius:99px;font:inherit;font-size:15px}.chips .on{background:var(--g);color:#fff;border-color:var(--g)}
+.big{font-size:26px;font-weight:800}.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.kpi .card{margin:0;text-align:center}.sub{font-size:13px;color:#667}
+.bad{color:var(--r);font-weight:700}.good{color:var(--g);font-weight:700}.stamp{font-size:13px;color:#667;margin:0 0 10px}
 </style></head><body>
 <header><b id="ttl">Givot Olam</b><button id="out" hidden onclick="logout()">⎋</button></header><main id="app"></main>
 <script>
@@ -52,6 +56,7 @@ const PACKTH={'תבניות 30':'ถาดไข่ 30','ניילון למשטח
 let FORM=null,VAL={};
 function render(){
  if(D.me.role==='m')return mgr();
+ document.body.classList.remove('wide');
  setDir(true);$('#out').hidden=false;$('#ttl').textContent=(D.me.name||('#'+ME.n));
  const forms=D.forms;
  if(FORM&&!forms.includes(FORM))FORM=null;
@@ -77,12 +82,56 @@ function formHtml(f){const d=TH[f];let h=`<div class="card"><h2 style="margin:0"
 function setYN(k,v){VAL[k]=v;render()}
 async function sendForm(){if(busy)return;busy=true;$('#msg').innerHTML='';try{D=await api('submit',{form:FORM,v:VAL});VAL={date:D.cfg.today,water:'כן',food:'כן'};app.innerHTML=`<div class="ok">ส่งแล้ว ✓<br><span class="he">נשלח</span></div>`+app.innerHTML.replace(/^[\s\S]*$/,'');setTimeout(()=>{FORM=D.forms.length===1?D.forms[0]:null;render()},1400)}catch(e){$('#msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}busy=false}
 async function taskDone(id){try{D=await api('done',{id});render()}catch(e){alert(e.message)}}
+
+// ---------- dashboard ----------
+const DSCR=[['coops','מצב לולים'],['eggs','מחסן ואריזות'],['sort','מיון'],['mix','ייצור וחלוקה'],['hstock','תערובת בלולים'],['mats','חומרי גלם']];
+function th(a){return '<tr>'+a.map(x=>`<th>${esc(x)}</th>`).join('')+'</tr>'}
+function tr(a){return '<tr>'+a.map(x=>`<td>${x===''||x==null?'—':x}</td>`).join('')+'</tr>'}
+function tbl(h,rows){return `<div class="sc"><table class="tbl">${th(h)}${rows.map(tr).join('')}</table></div>`}
+function pc(x){const n=parseFloat(String(x).replace('%',''));return isNaN(n)?esc(x):(n<0?`<span class="bad">${esc(x)}</span>`:esc(x))}
+function dashHtml(){
+ const d=D.dash;
+ const chips=`<div class="chips">${DSCR.map(([k,l])=>`<button class="${DS===k?'on':''}" onclick="DS='${k}';render()">${l}</button>`).join('')}</div>`;
+ if(!d)return chips+`<div class="card">אין עדיין תמונת מצב. היא נוצרת אוטומטית כל יום ב-20:00.</div>`;
+ const stamp=`<div class="stamp">תמונת מצב מ-${esc(d.at)} · מתעדכן פעם ביום ב-20:00</div>`;
+ let h='';
+ if(DS==='coops'){
+  const c=d.coops,hs=c.houses;
+  const bad=hs.filter(x=>x.day&&x.day.dead>=10).length;
+  h=`<div class="card"><b>ביצועי לולים</b><div class="sub">נתוני יום ${esc(c.date)} (הדיווח האחרון) לצד ממוצע 7 ימים</div></div>`
+  +`<div class="card sc"><table class="tbl">${th(['לול','עופות','גיל','הטלה ביום','הטלה 7י׳','שינוי','מתים ביום','תמותה 7י׳','מלוכלך+שבור','מזון ג׳/ע׳','הערה'])}`
+  +hs.map(x=>tr([`<b>${esc(x.n)}</b>`,esc(x.birds),esc(x.age),x.day&&x.day.lay!=null?x.day.lay+'%':(x.last?`<span class="sub">${esc(x.last)}</span>`:''),esc(x.lay7),pc(x.chg),x.day?(x.day.dead>=10?`<span class="bad">${x.day.dead}</span>`:x.day.dead):'',esc(x.dead7),esc(x.dirty7),esc(x.feedG),esc(x.note)])).join('')
+  +`</table></div><div class="sub">הטלה ביום: ביצים חלקי עופות. אם אין נתון ליום, מוצג תאריך הדיווח האחרון של הלול.</div>`;
+ }else if(DS==='eggs'){
+  const e=d.eggs;
+  h=`<div class="card"><b>מחסן ביצים</b> · דיווח אחרון ${esc(e.wh.date)}${tbl(['פריט','כמות'],e.wh.items.map(x=>[esc(x.k),esc(x.v)]))}${e.wh.note?`<div class="sub">הערות: ${esc(e.wh.note)}</div>`:''}</div>`
+  +`<div class="card"><b>מלאי אריזות</b> · ספירה אחרונה ${esc(e.pk.date)}${tbl(['פריט','כמות'],e.pk.items.map(x=>[esc(x.k),esc(x.v)]))}${e.pk.note?`<div class="sub bad">מה לא מספיק לחודש: ${esc(e.pk.note)}</div>`:''}</div>`;
+ }else if(DS==='sort'){
+  const s=d.sort;
+  h=!s?`<div class="card">אין נתוני מיון.</div>`:`<div class="card"><b>מיון יומי</b> · יום המיון האחרון: ${esc(s.date)}<div class="sub">מוצג עד שמגיע דיווח מיון חדש</div></div>`
+  +`<div class="card sc"><table class="tbl">${th(['לול',...s.cols])}${s.rows.map(r=>tr([`<b>${esc(r.n)}</b>`,...r.v.map(x=>x.toLocaleString('he-IL'))])).join('')}<tr><td><b>סה״כ</b></td>${s.tot.map(x=>`<td><b>${x.toLocaleString('he-IL')}</b></td>`).join('')}</tr></table></div>`;
+ }else if(DS==='mix'){
+  const m=d.mix,blk=(t,x,hd,rows)=>`<div class="card"><b>${t}</b> · ${esc(x.day)}${x.isToday?'':' <span class="pill no">לא היום</span>'}<div class="big">${x.tons} טון</div>${x.rows.length?tbl(hd,rows):'<div class="sub">אין דיווחים</div>'}</div>`;
+  h=blk('יוצר',m.prod,['שעה','סוג','טון','קוד','עובד'],m.prod.rows.map(r=>[esc(r.t),esc(r.type),esc(r.tons),esc(r.code),esc(r.who)]))
+   +blk('חולק ללולים',m.dist,['שעה','לול','מלאי לפני','מולאו (טון)','קוד'],m.dist.rows.map(r=>[esc(r.t),`<b>${esc(r.house)}</b>`,esc(r.before),esc(r.filled),esc(r.code)]));
+ }else if(DS==='hstock'){
+  const st=d.stock;
+  h=`<div class="card"><b>מלאי תערובת משוער בלולים</b><div class="sub">מה שדווח לפני המילוי + מה שמולא, פחות צריכה ממוצעת ליום. זו הערכה.</div></div>`
+  +`<div class="card sc">${tbl(['לול','ימים מאז מילוי','מולא (טון)','משוער בלול (טון)','קוד'],st.houses.map(r=>{const e=parseFloat(r.est);return [`<b>${esc(r.n)}</b>`,esc(r.days),esc(r.filled),isNaN(e)?'':(e<2?`<span class="bad">${esc(r.est)}</span>`:esc(r.est)),esc(r.code)]}))}</div>`;
+ }else{
+  const st=d.stock;
+  h=`<div class="card"><b>מלאי חומרי גלם · מכון תערובת</b><div class="sub">ספירה אחרונה ${esc(st.countDate)} + קבלות − צריכה לפי ייצור</div></div>`
+  +`<div class="card sc">${tbl(['חומר גלם','מלאי','יחידה','ימי מלאי','סטטוס'],st.mats.map(r=>[esc(r.name),esc(r.stock),esc(r.unit),esc(r.days),r.status==='להזמין'?`<span class="bad">${esc(r.status)}</span>`:`<span class="good">${esc(r.status)}</span>`]))}</div>`;
+ }
+ return chips+stamp+h}
 // ---------- manager ----------
-let MT='today';
+let MT='dash',DS='coops';
 function mgr(){setDir(false);$('#out').hidden=false;$('#ttl').textContent='שלום '+(D.me.name||'');
- const tabs=`<div class="tabs"><button class="${MT==='today'?'on':''}" onclick="MT='today';render()">היום</button><button class="${MT==='tasks'?'on':''}" onclick="MT='tasks';render()">משימות</button></div>`;
+ document.body.classList.toggle('wide',MT==='dash');
+ const tabs=`<div class="tabs"><button class="${MT==='dash'?'on':''}" onclick="MT='dash';render()">דשבורד</button><button class="${MT==='today'?'on':''}" onclick="MT='today';render()">דיווחי היום</button><button class="${MT==='tasks'?'on':''}" onclick="MT='tasks';render()">משימות</button></div>`;
  let h=tabs;
- if(MT==='today'){const t=D.today;h+=`<div class="card"><b>דיווחי לולים ${esc(t.day)}</b>`+t.houses.map(x=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--b)"><span>${esc(x.name)}</span>${x.by?`<span class="pill">דווח · ${esc(x.by)}</span>`:'<span class="pill no">לא דווח</span>'}</div>`).join('')+`</div>`}
+ if(MT==='dash'){h+=dashHtml()}
+ else if(MT==='today'){const t=D.today;h+=`<div class="card"><b>דיווחי לולים ${esc(t.day)}</b>`+t.houses.map(x=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--b)"><span>${esc(x.name)}</span>${x.by?`<span class="pill">דווח · ${esc(x.by)}</span>`:'<span class="pill no">לא דווח</span>'}</div>`).join('')+`</div>`}
  else{
   const ws=D.workers,brs=[...new Set(ws.map(w=>w.branch))];
   h+=`<div class="card"><b>משימה חדשה</b><label>למי</label><select id="to"><option>כולם</option>${brs.map(b=>`<option>${esc(b)}</option>`).join('')}${ws.map(w=>`<option value="${w.n}">${w.n} ${esc(w.name)} · ${esc(w.branch)}</option>`).join('')}</select>
