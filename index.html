@@ -1,0 +1,97 @@
+<!doctype html><html lang="th" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b3f"><link rel="manifest" href="manifest.json"><title>Givot Olam · Lulim</title>
+<style>
+:root{--g:#2f6b3f;--g2:#e7f1e9;--r:#b3261e;--b:#d9ddd9}
+*{box-sizing:border-box}body{margin:0;font:18px/1.35 system-ui,-apple-system,"Noto Sans Thai","Noto Sans Hebrew",sans-serif;background:#f6f8f6;color:#1b1f1b}
+header{background:var(--g);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header b{font-size:20px}header button{background:none;border:1px solid #fff8;color:#fff;border-radius:8px;padding:6px 10px;font-size:15px}
+main{padding:14px;max-width:560px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--b);border-radius:14px;padding:14px;margin:0 0 12px}
+label{display:block;margin:12px 0 4px;font-weight:600}label small{display:block;font-weight:400;color:#667}
+input,select,textarea{width:100%;font:inherit;padding:12px;border:1px solid #aab;border-radius:10px;background:#fff}
+textarea{min-height:80px}
+.btn{display:block;width:100%;background:var(--g);color:#fff;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;margin-top:14px}
+.btn.alt{background:#fff;color:var(--g);border:2px solid var(--g)}.btn.red{background:var(--r)}
+.err{background:#fde8e6;color:var(--r);padding:10px;border-radius:10px;margin:10px 0}.ok{background:var(--g2);color:var(--g);padding:12px;border-radius:10px;margin:10px 0;font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;padding:10px;border:1px solid var(--b);background:#fff;border-radius:10px;font:inherit}.tabs .on{background:var(--g);color:#fff}
+.task{border-inline-start:5px solid #e0a000}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;background:var(--g2);color:var(--g)}.pill.no{background:#fde8e6;color:var(--r)}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yn button{padding:12px;border:2px solid var(--b);background:#fff;border-radius:10px;font:inherit}.yn .on{border-color:var(--g);background:var(--g2);font-weight:700}.yn .bad.on{border-color:var(--r);background:#fde8e6}
+.he{font-size:13px;color:#667;font-weight:400}
+</style></head><body>
+<header><b id="ttl">Givot Olam</b><button id="out" hidden onclick="logout()">⎋</button></header><main id="app"></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzPN7WgGimgME7rvo5cOUqmLIuqYrP3ajAiUKowlZnQ9TB0Ou_0-Fk4oOjLrcyFeUl_/exec';
+let T=localStorage.getItem('t'),D=null,ME=JSON.parse(localStorage.getItem('me')||'null'),busy=false;
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(f,q){let r;try{const x=await fetch(API,{method:'POST',body:JSON.stringify({f,t:T,q}),credentials:'omit'});r=await x.json()}catch(e){throw new Error('ไม่มีสัญญาณ / אין חיבור. ลองอีกครั้ง')}
+ if(r.err){if(r.out){logout(true)}throw new Error(r.err)}return r.ok}
+function logout(soft){localStorage.removeItem('t');localStorage.removeItem('me');T=null;ME=null;D=null;if(!soft)login();else login()}
+function setDir(th){document.documentElement.lang=th?'th':'he';document.documentElement.dir=th?'ltr':'rtl'}
+function login(msg){setDir(true);$('#out').hidden=true;$('#ttl').textContent='Givot Olam';
+ app.innerHTML=`<div class="card"><h2 style="margin:0 0 6px">เข้าสู่ระบบ</h2><div class="he">כניסה</div>
+ <label>หมายเลขพนักงาน<small>מספר עובד</small></label><input id="n" inputmode="numeric" autocomplete="off" autofocus>
+ ${msg?`<div class="err">${esc(msg)}</div>`:''}<button class="btn" onclick="go()">เข้า</button>
+ <button class="btn alt" onclick="mlogin()">מנהל</button></div>`;
+ $('#n').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
+function mlogin(msg){setDir(false);app.innerHTML=`<div class="card"><h2 style="margin:0">כניסת מנהל</h2><label>קוד</label><input id="c" type="password" autocomplete="current-password">
+ ${msg?`<div class="err">${esc(msg)}</div>`:''}<button class="btn" onclick="gom()">כניסה</button><button class="btn alt" onclick="login()">חזרה</button></div>`}
+async function go(){const n=$('#n').value.trim();if(!n)return;try{const r=await api('login',{n});save(r)}catch(e){login(e.message)}}
+async function gom(){const c=$('#c').value;try{const r=await api('login',{code:c});save(r)}catch(e){mlogin(e.message)}}
+function save(r){T=r.t;ME=r;localStorage.setItem('t',T);localStorage.setItem('me',JSON.stringify(r));load()}
+async function load(){app.innerHTML='<div class="card">…</div>';try{D=await api('data',{});render()}catch(e){app.innerHTML=`<div class="err">${esc(e.message)}</div><button class="btn" onclick="load()">↻</button>`}}
+// ---------- worker ----------
+const TH={
+ coop:{t:'รายงานโรงเรือนประจำวัน',he:'דיווח לולים יומי',f:[
+  ['house','บ้านไก่','לול','house'],['clean','ถาดไข่สะอาด (ถาด)','תבניות נקיות','n'],['dirty','ถาดไข่สกปรก','תבניות מלוכלכות','n'],['broken','ถาดไข่แตก','תבניות שבורות','n'],['xl','ถาดไข่ XL','תבניות XL','n'],['wrinkled','ถาดไข่ย่น','תבניות מקומטות','n'],['floor','ไข่ตกพื้น (ฟอง)','ביצי רצפה (יחידות)','n'],['dead','ไก่ตาย (ตัว)','תרנגולות מתות','n'],['meter','มิเตอร์น้ำ','מד מים','t'],['water','น้ำปกติหรือไม่','מים תקין','yn'],['food','อาหารปกติหรือไม่','אוכל תקין','yn'],['notes','หมายเหตุ','הערות','a'],['date','วันที่','תאריך','d']]},
+ mix:{t:'ผสมอาหารสัตว์',he:'ייצור תערובת',f:[['type','ชนิดอาหาร','סוג תערובת','mt'],['tons','จำนวน (ตัน)','טון','n'],['code','รหัสสูตร','קוד תערובת','rc'],['date','วันที่','תאריך','d']]},
+ feed:{t:'เติมอาหารให้โรงเรือน',he:'חלוקת תערובת ללולים',f:[['house','บ้านไก่','לול','house'],['before','สต็อกก่อนเติม (ตัน)','מלאי לפני מילוי (טון)','n0'],['filled','เติมไปกี่ตัน','מולאו (טון)','n'],['code','รหัสสูตร','קוד תערובת','rc'],['date','วันที่','תאריך','d']]},
+ eggs:{t:'โกดังไข่',he:'מחסן ביצים',f:'E'},packs:{t:'สต็อกบรรจุภัณฑ์',he:'מלאי אריזות',f:'P'}};
+const EGGTH={'תאריך':'วันที่','מלאי יחידות ביצים במחסן':'สต็อกไข่ในโกดัง (ฟอง)','ארוזות אורגני XL':'แพ็คออร์แกนิก XL','ארוזות אורגני L':'แพ็คออร์แกนิก L','ארוזות אורגני M':'แพ็คออร์แกนิก M','ארוזות אורגני S':'แพ็คออร์แกนิก S','ארוזות אורגני XXL':'แพ็คออร์แกนิก XXL','אריזה אומגה L':'แพ็คโอเมก้า L','אריזה אומגה M':'แพ็คโอเมก้า M','ביצים למיון':'ไข่รอคัด','ביצים לתעשייה':'ไข่เพื่ออุตสาหกรรม','ביצים ענקיות XXL':'ไข่ใหญ่ XXL','ביצים ארוזות שנותרו':'ไข่แพ็คคงเหลือ','פחת במיון':'ไข่แตก/เสียในการคัด'};
+const PACKTH={'תבניות 30':'ถาดไข่ 30','ניילון למשטחים':'ฟิล์มพันพาเลท','מדבקות ברקוד':'สติกเกอร์บาร์โค้ด','מה לא מספיק לחודש':'อะไรจะไม่เพียงพอเดือนหน้า'};
+let FORM=null,VAL={};
+function render(){
+ if(D.me.role==='m')return mgr();
+ setDir(true);$('#out').hidden=false;$('#ttl').textContent=(D.me.name||('#'+ME.n));
+ const forms=D.forms;
+ if(FORM&&!forms.includes(FORM))FORM=null;
+ if(!FORM&&forms.length===1)FORM=forms[0];
+ let h='';
+ if(D.tasks.length)h+=D.tasks.map(t=>`<div class="card task"><b>${esc(t.th||t.title)}</b>${t.th?`<div class="he">${esc(t.title)}</div>`:''}<div>${esc(t.text||'')}</div>${t.due?`<div class="he">${esc(t.due)}</div>`:''}<button class="btn" onclick="taskDone(${t.id})">เสร็จแล้ว ✓</button></div>`).join('');
+ if(!FORM){h+=forms.map(f=>`<button class="btn" onclick="openForm('${f}')">${TH[f].t}<div class="he" style="color:#fff">${TH[f].he}</div></button>`).join('');app.innerHTML=h;return}
+ app.innerHTML=h+formHtml(FORM)}
+function openForm(f){FORM=f;VAL={date:D.cfg.today,water:'כן',food:'כן'};render();scrollTo(0,0)}
+function fields(f){const d=TH[f];if(d.f==='E')return D.cfg.eggFields.map(k=>[k,EGGTH[k]||k,k,k==='תאריך'?'d':'n0']);if(d.f==='P')return D.cfg.packFields.map(k=>[k,PACKTH[k]||k,k,k==='מה לא מספיק לחודש'?'t':'n0']);return d.f}
+function formHtml(f){const d=TH[f];let h=`<div class="card"><h2 style="margin:0">${d.t}</h2><div class="he">${d.he}</div>`;
+ h+=fields(f).map(([k,th,he,ty])=>{let c='';const v=VAL[k]??'';
+  if(ty==='house')c=`<select onchange="VAL.${k}=this.value"><option value="">—</option>${D.cfg.houses.map(x=>`<option value="${x.n}" ${v==x.n?'selected':''}>${x.n}</option>`).join('')}</select>`;
+  else if(ty==='mt')c=`<select onchange="VAL.${k}=this.value"><option value="">—</option>${D.cfg.mixTypes.map(x=>`<option ${v==x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  else if(ty==='rc')c=`<select onchange="VAL.${k}=this.value"><option value="">—</option>${D.cfg.recipes.map(x=>`<option ${v==x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  else if(ty==='yn')c=`<div class="yn"><button class="${v==='כן'?'on':''}" onclick="setYN('${k}','כן')">ปกติ ✓</button><button class="bad ${v==='לא'?'on':''}" onclick="setYN('${k}','לא')">มีปัญหา ✗</button></div>`;
+  else if(ty==='a')c=`<textarea oninput="VAL.${k}=this.value">${esc(v)}</textarea>`;
+  else if(ty==='d')c=`<input type="date" value="${esc(v)}" onchange="VAL.${k}=this.value">`;
+  else if(ty==='t')c=`<input value="${esc(v)}" oninput="VAL.${k}=this.value">`;
+  else c=`<input inputmode="decimal" value="${esc(v)}" oninput="VAL.${k}=this.value">`;
+  return `<label>${esc(th)}<small>${esc(he)}</small></label>${c}`}).join('');
+ h+=`<div id="msg"></div><button class="btn" onclick="sendForm()">ส่ง</button>${D.forms.length>1?`<button class="btn alt" onclick="FORM=null;render()">←</button>`:''}</div>`;return h}
+function setYN(k,v){VAL[k]=v;render()}
+async function sendForm(){if(busy)return;busy=true;$('#msg').innerHTML='';try{D=await api('submit',{form:FORM,v:VAL});VAL={date:D.cfg.today,water:'כן',food:'כן'};app.innerHTML=`<div class="ok">ส่งแล้ว ✓<br><span class="he">נשלח</span></div>`+app.innerHTML.replace(/^[\s\S]*$/,'');setTimeout(()=>{FORM=D.forms.length===1?D.forms[0]:null;render()},1400)}catch(e){$('#msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}busy=false}
+async function taskDone(id){try{D=await api('done',{id});render()}catch(e){alert(e.message)}}
+// ---------- manager ----------
+let MT='today';
+function mgr(){setDir(false);$('#out').hidden=false;$('#ttl').textContent='שלום '+(D.me.name||'');
+ const tabs=`<div class="tabs"><button class="${MT==='today'?'on':''}" onclick="MT='today';render()">היום</button><button class="${MT==='tasks'?'on':''}" onclick="MT='tasks';render()">משימות</button></div>`;
+ let h=tabs;
+ if(MT==='today'){const t=D.today;h+=`<div class="card"><b>דיווחי לולים ${esc(t.day)}</b>`+t.houses.map(x=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--b)"><span>${esc(x.name)}</span>${x.by?`<span class="pill">דווח · ${esc(x.by)}</span>`:'<span class="pill no">לא דווח</span>'}</div>`).join('')+`</div>`}
+ else{
+  const ws=D.workers,brs=[...new Set(ws.map(w=>w.branch))];
+  h+=`<div class="card"><b>משימה חדשה</b><label>למי</label><select id="to"><option>כולם</option>${brs.map(b=>`<option>${esc(b)}</option>`).join('')}${ws.map(w=>`<option value="${w.n}">${w.n} ${esc(w.name)} · ${esc(w.branch)}</option>`).join('')}</select>
+  <label>כותרת (עברית)</label><input id="tt"><label>פרטים</label><textarea id="tx"></textarea><label>בתאילנדית (העובדים רואים את זה)</label><input id="th"><label>תאריך יעד</label><input id="du" type="date">
+  <div id="msg"></div><button class="btn" onclick="sendTask()">שליחה</button></div>`;
+  h+=D.tasks.map(t=>`<div class="card"><b>${esc(t.title)}</b> <span class="pill ${t.state==='פתוח'?'no':''}">${esc(t.state)}</span><div class="he">${esc(t.to)} · ${esc(t.created)}</div>${t.by?`<div>בוצע: ${esc(t.by)} ${esc(t.at)}</div>`:''}${t.state==='פתוח'?`<button class="btn alt" onclick="cancelTask(${t.id})">ביטול</button>`:''}</div>`).join('')}
+ app.innerHTML=h}
+async function sendTask(){try{D=await api('send',{to:$('#to').value,title:$('#tt').value,text:$('#tx').value,th:$('#th').value,due:$('#du').value});render()}catch(e){$('#msg').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
+async function cancelTask(id){if(!confirm('לבטל?'))return;try{D=await api('cancel',{id});render()}catch(e){alert(e.message)}}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+T?load():login();
+</script></body></html>
