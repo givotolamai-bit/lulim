@@ -88,7 +88,7 @@ const DSCR=[['coops','מצב לולים'],['eggs','מחסן ואריזות'],['s
 function th(a){return '<tr>'+a.map(x=>`<th>${esc(x)}</th>`).join('')+'</tr>'}
 function tr(a){return '<tr>'+a.map(x=>`<td>${x===''||x==null?'—':x}</td>`).join('')+'</tr>'}
 function tbl(h,rows){return `<div class="sc"><table class="tbl">${th(h)}${rows.map(tr).join('')}</table></div>`}
-function pc(x){const n=parseFloat(String(x).replace('%',''));return isNaN(n)?esc(x):(n<0?`<span class="bad">${esc(x)}</span>`:esc(x))}
+function pc(x){const n=parseFloat(String(x).replace('%',''));return isNaN(n)?esc(x):`<span dir="ltr"${n<0?' class="bad"':''}>${esc(x)}</span>`}
 function dashHtml(){
  const d=D.dash;
  const chips=`<div class="chips">${DSCR.map(([k,l])=>`<button class="${DS===k?'on':''}" onclick="DS='${k}';render()">${l}</button>`).join('')}</div>`;
