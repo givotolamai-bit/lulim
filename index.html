@@ -93,8 +93,8 @@ function HN(n){const h=((D&&D.cfg&&D.cfg.houses)||[]).find(x=>String(x.n)===Stri
 function dashHtml(){
  const d=D.dash;
  const chips=`<div class="chips">${DSCR.map(([k,l])=>`<button class="${DS===k?'on':''}" onclick="DS='${k}';render()">${l}</button>`).join('')}</div>`;
- if(!d)return chips+`<div class="card">אין עדיין תמונת מצב. היא נוצרת אוטומטית כל יום ב-20:00.</div>`;
- const stamp=`<div class="stamp">תמונת מצב מ-${esc(d.at)} · מתעדכן פעם ביום ב-20:00</div>`;
+ if(!d)return chips+`<div class="card">אין עדיין תמונת מצב. היא נוצרת אוטומטית כל שעה בין 17:00 ל-21:00.</div>`;
+ const stamp=`<div class="stamp">תמונת מצב מ-${esc(d.at)} · מתעדכן כל שעה בין 17:00 ל-21:00</div>`;
  let h='';
  if(DS==='coops'){
   const c=d.coops,hs=c.houses;
